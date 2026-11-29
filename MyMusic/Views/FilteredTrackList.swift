@@ -114,7 +114,7 @@ struct FilteredTrackList: View {
 
         Menu {
             ForEach(sortedFolders) { folder in
-                Button { track.folder = folder } label: {
+                Button { move(track, to: folder) } label: {
                     if track.folder == folder {
                         Label(folder.name, systemImage: "checkmark")
                     } else {
@@ -124,7 +124,7 @@ struct FilteredTrackList: View {
             }
             Button { askForFolderName(.create(moving: track)) } label: { Label("New Folder…", systemImage: "folder.badge.plus") }
             if track.folder != nil {
-                Button { track.folder = nil } label: { Label("Remove from Folder", systemImage: "folder.badge.minus") }
+                Button { move(track, to: nil) } label: { Label("Remove from Folder", systemImage: "folder.badge.minus") }
             }
         } label: {
             Label("Move to Folder", systemImage: "folder")
@@ -139,14 +139,15 @@ struct FilteredTrackList: View {
         Button(role: .destructive) { LibraryManager.shared.delete(track, from: modelContext) } label: { Label("Delete", systemImage: "trash") }
     }
 
+    private func move(_ track: AudioTrack, to folder: Folder?) {
+        track.folder = folder
+        modelContext.saveNow()
+    }
+
     // The tracks are not deleted; they go back to the main screen
     private func delete(_ folder: Folder) {
         modelContext.delete(folder)
-        do {
-            try modelContext.save()
-        } catch {
-            print("Failed to delete folder: \(error)")
-        }
+        modelContext.saveNow()
     }
 
     private func delete(_ offsets: IndexSet, from tracks: [AudioTrack]) {

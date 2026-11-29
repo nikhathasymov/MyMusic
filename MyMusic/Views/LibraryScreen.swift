@@ -116,20 +116,28 @@ struct LibraryScreen: View {
         case .rename(let folder):
             folder.name = name
         }
+        modelContext.saveNow()
     }
 
     private func importFiles(_ urls: [URL]) {
         Task {
-            let imported = await LibraryManager.shared.importFiles(from: urls)
-            failedImports = imported.failedNames
-            for d in imported.tracks {
-                let newTrack = AudioTrack(title: d.title, artist: d.artist, album: d.album, fileName: d.fileName, duration: d.duration, artworkData: d.artworkData, isVideo: d.isVideo)
-                modelContext.insert(newTrack)
-                // Files imported while inside a folder go into it, unless it was deleted meanwhile
-                if let folder, !folder.isDeleted, folder.modelContext != nil {
-                    newTrack.folder = folder
+            var failed: [String] = []
+            // One file at a time, saving after each, so that stopping the app partway
+            // keeps the files already imported
+            for url in urls {
+                let imported = await LibraryManager.shared.importFiles(from: [url])
+                failed += imported.failedNames
+                for d in imported.tracks {
+                    let newTrack = AudioTrack(title: d.title, artist: d.artist, album: d.album, fileName: d.fileName, duration: d.duration, artworkData: d.artworkData, isVideo: d.isVideo)
+                    modelContext.insert(newTrack)
+                    // Files imported while inside a folder go into it, unless it was deleted meanwhile
+                    if let folder, !folder.isDeleted, folder.modelContext != nil {
+                        newTrack.folder = folder
+                    }
                 }
+                modelContext.saveNow()
             }
+            failedImports = failed
         }
     }
 

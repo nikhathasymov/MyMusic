@@ -38,27 +38,17 @@ struct TrackEditorView: View {
             .toolbar { Button("Done") { dismiss() } }
             // So an edited title or artist also shows on the lock screen
             .onDisappear { AudioEngine.shared.updateLockScreen() }
-            .onChange(of: track.userDisplayName) { save() }
-            .onChange(of: track.artist) { save() }
+            .onChange(of: track.userDisplayName) { modelContext.saveNow() }
+            .onChange(of: track.artist) { modelContext.saveNow() }
             .onChange(of: selectedItem) { _, newItem in
                 Task {
                     if let data = try? await newItem?.loadTransferable(type: Data.self) {
                         track.artworkData = data
-                        save()
+                        modelContext.saveNow()
                         AudioEngine.shared.updateLockScreen()
                     }
                 }
             }
-        }
-    }
-
-    // SwiftData saves by itself, but only after a delay. Saving at once means an edit
-    // is not lost if the app is stopped in the meantime.
-    private func save() {
-        do {
-            try modelContext.save()
-        } catch {
-            print("Failed to save the edit: \(error)")
         }
     }
 }
