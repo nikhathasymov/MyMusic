@@ -99,8 +99,7 @@ Design decisions:
 - Behaviour during calls and when headphones are disconnected
 - The volume slider
 - Saving a video to Photos
-
-**Not yet tried on a real iPhone:** pinning and selecting several items.
+- Pinning and selecting several items
 
 Versions of iOS earlier than 27 have not been systematically tested.
 
