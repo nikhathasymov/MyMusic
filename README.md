@@ -88,9 +88,9 @@ Design decisions:
 
 ## Testing status
 
-**Checked in the iOS Simulator (iOS 27):** importing, search and sorting, editing titles and covers, deleting, playback controls, shuffle and repeat, video, sideways layout, speed, sleep timer, queue, hiding the controls, closing (button and swipe) and reopening the player, folders, audio extraction, and upgrading a library saved before folders existed.
+**Checked in the iOS Simulator (iOS 27):** importing, search and sorting, editing titles and covers, deleting, playback controls, shuffle and repeat, video, sideways layout, speed, sleep timer, queue, hiding the controls, closing (button and swipe) and reopening the player, folders, audio extraction, keeping changes after the app is force-stopped, and upgrading a library saved before folders existed.
 
-**Still to be confirmed on a real iPhone:**
+**Tried on a real iPhone (15 Pro Max):** the author used most of the app, reports that it runs smoothly, and found no problems with the points below. This was an informal check, not a step-by-step test.
 - Playback with the screen locked, including video
 - Lock screen, Control Center and headphone buttons
 - Behaviour during calls and when headphones are disconnected
