@@ -13,41 +13,41 @@ struct LibraryView: View {
 
     var body: some View {
         NavigationStack {
-            ZStack(alignment: .bottom) {
-                // Pass the search and sort info to our subview
-                FilteredTrackList(
-                    searchText: searchText,
-                    sortOrder: sortOrder,
-                    viewModel: viewModel,
-                    selectedTrackForEditing: $selectedTrackForEditing
-                )
-                .navigationTitle("MyMusic")
-                .searchable(text: $searchText, prompt: "Search tracks or artists")
-                .toolbar {
-                    // Sort Menu
-                    ToolbarItem(placement: .topBarLeading) {
-                        Menu {
-                            Picker("Sort By", selection: $sortOrder) {
-                                Text("Title").tag(SortDescriptor(\AudioTrack.title))
-                                Text("Artist").tag(SortDescriptor(\AudioTrack.artist))
-                                Text("Date Added").tag(SortDescriptor(\AudioTrack.dateAdded, order: .reverse))
-                            }
-                        } label: {
-                            Image(systemName: "arrow.up.arrow.down")
-                        }
-                    }
-                    
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button(action: { showingFilePicker = true }) {
-                            Image(systemName: "plus")
-                        }
-                    }
-                }
-
+            // Pass the search and sort info to our subview
+            FilteredTrackList(
+                searchText: searchText,
+                sortOrder: sortOrder,
+                viewModel: viewModel,
+                selectedTrackForEditing: $selectedTrackForEditing
+            )
+            // The mini player gets its own space, so it never hides the last track
+            .safeAreaInset(edge: .bottom) {
                 if let currentTrack = viewModel.engine.currentTrack {
                     miniPlayerView(track: currentTrack)
                         .padding(.horizontal, 10)
                         .padding(.bottom, 10)
+                }
+            }
+            .navigationTitle("MyMusic")
+            .searchable(text: $searchText, prompt: "Search tracks or artists")
+            .toolbar {
+                // Sort Menu
+                ToolbarItem(placement: .topBarLeading) {
+                    Menu {
+                        Picker("Sort By", selection: $sortOrder) {
+                            Text("Title").tag(SortDescriptor(\AudioTrack.title))
+                            Text("Artist").tag(SortDescriptor(\AudioTrack.artist))
+                            Text("Date Added").tag(SortDescriptor(\AudioTrack.dateAdded, order: .reverse))
+                        }
+                    } label: {
+                        Image(systemName: "arrow.up.arrow.down")
+                    }
+                }
+
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(action: { showingFilePicker = true }) {
+                        Image(systemName: "plus")
+                    }
                 }
             }
             .fileImporter(isPresented: $showingFilePicker, allowedContentTypes: [.audio, .movie], allowsMultipleSelection: true) { result in
@@ -68,7 +68,10 @@ struct LibraryView: View {
                 Text("These files could not be copied or played:\n" + failedImports.joined(separator: "\n"))
             }
             .task { await LibraryManager.shared.repairVideos(in: modelContext) }
-            .sheet(isPresented: $viewModel.showPlayer) { MusicPlayerView(viewModel: viewModel) }
+            .fullScreenCover(isPresented: $viewModel.showPlayer) {
+                // The player is always dark, like a video player
+                MusicPlayerView(viewModel: viewModel).preferredColorScheme(.dark)
+            }
             .sheet(item: $selectedTrackForEditing) { track in TrackEditorView(track: track) }
         }
     }

@@ -36,6 +36,9 @@ struct FilteredTrackList: View {
         List {
             ForEach(tracks) { track in
                 TrackRowView(track: track)
+                    // Make the whole row tappable, not only the picture and text
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
                     .onTapGesture {
                         viewModel.engine.play(track: track, in: tracks)
                         viewModel.showPlayer = true

@@ -10,6 +10,16 @@ struct PlayQueue<Item: Equatable> {
         order.indices.contains(position) ? order[position] : nil
     }
 
+    /// Every track in the order it will play.
+    var ordered: [Item] { order }
+
+    /// Jumps to a track that is already in the queue, keeping the order.
+    mutating func jump(to item: Item) -> Item? {
+        guard let index = order.firstIndex(of: item) else { return nil }
+        position = index
+        return current
+    }
+
     /// Starts playing `item` from the given list.
     mutating func start(with item: Item, in list: [Item]) {
         items = list

@@ -15,9 +15,16 @@ class AudioEngine {
     private(set) var isPlaying = false
     private(set) var currentTime: TimeInterval = 0
     var repeatMode: RepeatMode = .off
+    /// Play videos as sound only
+    var isAudioOnly = false
+    private(set) var speed: Float = 1
+    private(set) var sleepTimer: SleepTimer = .off
+    /// The clock time a minutes timer stops playback, otherwise nil
+    private(set) var sleepDeadline: Date?
     private var queue = PlayQueue<AudioTrack>()
 
     var currentTrack: AudioTrack? { queue.current }
+    var queuedTracks: [AudioTrack] { queue.ordered }
 
     var isShuffle: Bool {
         get { queue.isShuffled }
@@ -27,10 +34,13 @@ class AudioEngine {
     @ObservationIgnored private var statusObservation: NSKeyValueObservation?
     @ObservationIgnored private var unfinishedSeeks = 0
     @ObservationIgnored private var resumeAfterInterruption = false
+    @ObservationIgnored private var sleepTask: Task<Void, Never>?
 
     // Observers are added here, once. The shared engine is never destroyed,
     // so they do not need to be removed.
     private init() {
+        // Keep the sound of a video going when the app is in the background
+        player.audiovisualBackgroundPlaybackPolicy = .continuesIfPossible
         observePlayer()
         observeAudioSession()
         setUpRemoteCommands()
@@ -78,6 +88,46 @@ class AudioEngine {
         if let track = queue.moveToPrevious() { load(track) }
     }
 
+    func jump(to track: AudioTrack) {
+        if let track = queue.jump(to: track) { load(track) }
+    }
+
+    /// Moves forward, or backward with a negative number.
+    func skip(by seconds: TimeInterval) {
+        guard let track = currentTrack else { return }
+        // During a seek the player still reports the old position, so build on the new one
+        let position = unfinishedSeeks > 0 ? currentTime : player.currentTime().seconds
+        var target = max((position.isFinite ? position : 0) + seconds, 0)
+        // Stop just short of the end, so the track finishes the normal way
+        if track.duration > 0 { target = min(target, max(track.duration - 0.5, 0)) }
+        seek(to: target)
+    }
+
+    func setSpeed(_ newSpeed: Float) {
+        speed = newSpeed
+        // The speed `play()` uses from now on
+        player.defaultRate = newSpeed
+        if player.timeControlStatus != .paused { player.rate = newSpeed }
+    }
+
+    func setSleepTimer(_ timer: SleepTimer) {
+        sleepTask?.cancel()
+        sleepTimer = timer
+        sleepDeadline = nil
+        guard case .minutes(let minutes) = timer else { return }
+
+        let deadline = Date().addingTimeInterval(TimeInterval(minutes * 60))
+        sleepDeadline = deadline
+        sleepTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(minutes * 60))
+            guard !Task.isCancelled, let self else { return }
+            // If this runs very late, iOS had suspended the app because nothing was playing.
+            // Pausing then would stop something the user has only just started again.
+            if Date().timeIntervalSince(deadline) < 10 { self.pause() }
+            self.setSleepTimer(.off)
+        }
+    }
+
     /// Call this before a track is deleted, so the player stops using it.
     func remove(_ track: AudioTrack) {
         let wasCurrent = track == currentTrack
@@ -105,7 +155,11 @@ class AudioEngine {
     }
 
     private func handleTrackFinished() {
-        if repeatMode == .one {
+        if sleepTimer == .endOfTrack {
+            setSleepTimer(.off)
+            player.pause()
+            seek(to: 0)
+        } else if repeatMode == .one {
             seek(to: 0)
             player.play()
         } else if let track = queue.moveToNext(wrap: repeatMode == .all) {
