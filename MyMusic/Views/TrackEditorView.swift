@@ -33,6 +33,8 @@ struct TrackEditorView: View {
             }
             .navigationTitle("Edit Metadata")
             .toolbar { Button("Done") { dismiss() } }
+            // So an edited title or artist also shows on the lock screen
+            .onDisappear { AudioEngine.shared.updateLockScreen() }
             .onChange(of: selectedItem) { _, newItem in
                 Task {
                     if let data = try? await newItem?.loadTransferable(type: Data.self) {
