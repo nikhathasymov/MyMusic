@@ -29,6 +29,7 @@ struct LibraryView: View {
                             Picker("Sort By", selection: $sortOrder) {
                                 Text("Title").tag(SortDescriptor(\AudioTrack.title))
                                 Text("Artist").tag(SortDescriptor(\AudioTrack.artist))
+                                Text("Date Added").tag(SortDescriptor(\AudioTrack.dateAdded, order: .reverse))
                             }
                         } label: {
                             Image(systemName: "arrow.up.arrow.down")

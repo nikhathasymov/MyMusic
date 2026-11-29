@@ -50,6 +50,22 @@ class AudioEngine {
         player?.seek(to: cmTime)
     }
 
+    /// Call this before a track is deleted, so the player stops using it.
+    func remove(_ track: AudioTrack) {
+        playlist.removeAll { $0 == track }
+        if currentTrack == track { stop() }
+    }
+
+    private func stop() {
+        removeTimeObserver()
+        player?.pause()
+        player = nil
+        currentTrack = nil
+        isPlaying = false
+        currentTime = 0
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+    }
+
     private func addTimeObserver() {
         let interval = CMTime(seconds: 0.5, preferredTimescale: 600)
         timeObserverToken = player?.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] time in

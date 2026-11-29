@@ -1,10 +1,33 @@
 import Foundation
 import AVFoundation
 import UIKit
+import SwiftData
 
 class LibraryManager {
     static let shared = LibraryManager()
-    
+
+    // Removes a track completely: from the player, the database and the app's storage
+    func delete(_ track: AudioTrack, from context: ModelContext) {
+        // Read the file name first, while the track still exists
+        let fileName = track.fileName
+        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+
+        AudioEngine.shared.remove(track)
+        context.delete(track)
+
+        do {
+            // Save before touching the file. If saving fails we keep the file,
+            // so the library can never point at a file that is gone.
+            try context.save()
+            // An empty name would point at the whole Documents folder
+            if !fileName.isEmpty {
+                try FileManager.default.removeItem(at: docs.appendingPathComponent(fileName))
+            }
+        } catch {
+            print("Failed to delete track: \(error)")
+        }
+    }
+
     // Main function to handle multiple files
     func importFiles(from urls: [URL]) async -> [TrackData] {
         var importedTracks: [TrackData] = []

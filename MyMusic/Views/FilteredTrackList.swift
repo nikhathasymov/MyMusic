@@ -13,8 +13,10 @@ struct FilteredTrackList: View {
     @Query private var tracks: [AudioTrack]
     @Bindable var viewModel: PlayerViewModel
     @Binding var selectedTrackForEditing: AudioTrack?
+    private let searchText: String
 
     init(searchText: String, sortOrder: SortDescriptor<AudioTrack>, viewModel: PlayerViewModel, selectedTrackForEditing: Binding<AudioTrack?>) {
+        self.searchText = searchText
         self.viewModel = viewModel
         self._selectedTrackForEditing = selectedTrackForEditing
         
@@ -40,21 +42,28 @@ struct FilteredTrackList: View {
                     }
                     .contextMenu {
                         Button { selectedTrackForEditing = track } label: { Label("Edit Info", systemImage: "pencil") }
-                        Button(role: .destructive) { modelContext.delete(track) } label: { Label("Delete", systemImage: "trash") }
+                        Button(role: .destructive) { LibraryManager.shared.delete(track, from: modelContext) } label: { Label("Delete", systemImage: "trash") }
                     }
             }
             .onDelete(perform: deleteTracks)
         }
         .overlay {
             if tracks.isEmpty {
-                ContentUnavailableView.search
+                if searchText.isEmpty {
+                    // Nothing has been imported yet
+                    ContentUnavailableView("No Music Yet", systemImage: "music.note", description: Text("Tap + to import audio or video files."))
+                } else {
+                    ContentUnavailableView.search
+                }
             }
         }
     }
 
     private func deleteTracks(offsets: IndexSet) {
-        for index in offsets {
-            modelContext.delete(tracks[index])
+        // Pick out the tracks first: the list changes as soon as one is deleted
+        let selected = offsets.map { tracks[$0] }
+        for track in selected {
+            LibraryManager.shared.delete(track, from: modelContext)
         }
     }
 }

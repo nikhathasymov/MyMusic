@@ -14,7 +14,9 @@ final class AudioTrack: Identifiable, Equatable {
     // User overrides
     var userDisplayName: String?
     var isVideo: Bool = false
-    
+    // The default value lets SwiftData upgrade a library saved before this field existed
+    var dateAdded: Date = Date()
+
     var displayName: String {
         userDisplayName ?? title
     }
@@ -27,6 +29,7 @@ final class AudioTrack: Identifiable, Equatable {
         self.duration = duration
         self.artworkData = artworkData
         self.isVideo = isVideo
+        self.dateAdded = Date()
     }
     
     // Equatable conformance
