@@ -14,6 +14,11 @@ struct FilteredTrackList: View {
     @Query private var allFolders: [Folder]
     @Bindable var viewModel: PlayerViewModel
     @Binding var selectedTrackForEditing: AudioTrack?
+    /// true while the user is ticking several items
+    @Binding var isSelecting: Bool
+    // The ticked tracks and folders
+    @State private var selection: Set<PersistentIdentifier> = []
+    @State private var confirmingDelete = false
     /// nil on the main screen
     let folder: Folder?
     let searchText: String
@@ -32,8 +37,20 @@ struct FilteredTrackList: View {
         return allTracks
     }
 
+    // Pinned folders first, then by name
     private var sortedFolders: [Folder] {
-        allFolders.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        allFolders.sorted {
+            if $0.isPinned != $1.isPinned { return $0.isPinned }
+            return $0.name.localizedStandardCompare($1.name) == .orderedAscending
+        }
+    }
+
+    private var selectedTracks: [AudioTrack] {
+        allTracks.filter { selection.contains($0.persistentModelID) }
+    }
+
+    private var selectedFolders: [Folder] {
+        allFolders.filter { selection.contains($0.persistentModelID) }
     }
 
     var body: some View {
@@ -42,35 +59,46 @@ struct FilteredTrackList: View {
         let folders = sortedFolders
         let showsFolders = folder == nil && searchText.isEmpty && !folders.isEmpty
 
-        List {
+        List(selection: $selection) {
             if showsFolders {
                 Section("Folders") {
-                    ForEach(folders) { folder in
+                    ForEach(folders, id: \.persistentModelID) { folder in
                         folderRow(folder)
                     }
                     .onDelete { offsets in
                         for folder in offsets.map({ folders[$0] }) { delete(folder) }
                     }
+                    // While selecting, rows show tick circles instead of delete buttons
+                    .deleteDisabled(isSelecting)
                 }
             }
             if !tracks.isEmpty {
                 Section {
-                    ForEach(tracks) { track in
-                        TrackRowView(track: track)
-                            // Make the whole row tappable, not only the picture and text
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(Rectangle())
-                            .onTapGesture {
-                                viewModel.engine.play(track: track, in: tracks)
-                                viewModel.showPlayer = true
-                            }
-                            .contextMenu { menu(for: track) }
+                    ForEach(tracks, id: \.persistentModelID) { track in
+                        trackRow(track, in: tracks)
                     }
                     .onDelete { offsets in delete(offsets, from: tracks) }
+                    .deleteDisabled(isSelecting)
                 } header: {
                     if showsFolders { Text("Songs") }
                 }
             }
+        }
+        .environment(\.editMode, .constant(isSelecting ? .active : .inactive))
+        .safeAreaInset(edge: .bottom) {
+            if isSelecting {
+                // Everything on screen, for Select All
+                let visible = (showsFolders ? folders.map(\.persistentModelID) : []) + tracks.map(\.persistentModelID)
+                selectionBar(visible: Set(visible))
+            }
+        }
+        .onChange(of: isSelecting) { selection = [] }
+        // So that nothing stays ticked while a search hides it
+        .onChange(of: searchText) { selection = [] }
+        .confirmationDialog("Delete the selected items?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+            Button("Delete \(selection.count == 1 ? "1 Item" : "\(selection.count) Items")", role: .destructive) { deleteSelection() }
+        } message: {
+            Text("Songs and videos are removed from MyMusic and cannot be recovered. Deleting a folder keeps the songs inside it.")
         }
         .overlay {
             if tracks.isEmpty && !showsFolders {
@@ -84,6 +112,108 @@ struct FilteredTrackList: View {
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private func trackRow(_ track: AudioTrack, in tracks: [AudioTrack]) -> some View {
+        let row = HStack {
+            TrackRowView(track: track)
+            Spacer()
+            if track.isPinned { pinMark }
+        }
+
+        if isSelecting {
+            // No tap or hold actions here, so that a tap ticks the row
+            row
+        } else {
+            row
+                // Make the whole row tappable, not only the picture and text
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    viewModel.engine.play(track: track, in: tracks)
+                    viewModel.showPlayer = true
+                }
+                .contextMenu { menu(for: track) }
+        }
+    }
+
+    private var pinMark: some View {
+        Image(systemName: "pin.fill")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .accessibilityLabel("Pinned")
+    }
+
+    // The buttons shown at the bottom while selecting
+    private func selectionBar(visible: Set<PersistentIdentifier>) -> some View {
+        let tracks = selectedTracks
+        let folders = selectedFolders
+        // Unpin is offered only when everything ticked is already pinned
+        let allPinned = !selection.isEmpty && tracks.allSatisfy(\.isPinned) && folders.allSatisfy(\.isPinned)
+
+        return VStack(spacing: 12) {
+            HStack {
+                Text("\(selection.count) selected").font(.subheadline).foregroundStyle(.secondary)
+                Spacer()
+                Button("Select All") { selection = visible }
+            }
+            HStack {
+                Button { setPinned(!allPinned, tracks: tracks, folders: folders) } label: {
+                    Label(allPinned ? "Unpin" : "Pin", systemImage: allPinned ? "pin.slash" : "pin")
+                }
+                .disabled(selection.isEmpty)
+                Spacer()
+                Menu {
+                    ForEach(sortedFolders) { target in
+                        Button(target.name) { moveSelection(to: target) }
+                    }
+                    Button { createFolderForSelection() } label: { Label("New Folder…", systemImage: "folder.badge.plus") }
+                    if tracks.contains(where: { $0.folder != nil }) {
+                        Button { moveSelection(to: nil) } label: { Label("Remove from Folder", systemImage: "folder.badge.minus") }
+                    }
+                } label: {
+                    Label("Move", systemImage: "folder")
+                }
+                // Folders cannot be moved into folders
+                .disabled(tracks.isEmpty || !folders.isEmpty)
+                Spacer()
+                Button(role: .destructive) { confirmingDelete = true } label: {
+                    Label("Delete", systemImage: "trash")
+                }
+                .disabled(selection.isEmpty)
+            }
+        }
+        .padding()
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
+        .padding(.horizontal, 10)
+        .padding(.bottom, 10)
+    }
+
+    private func setPinned(_ pinned: Bool, tracks: [AudioTrack], folders: [Folder]) {
+        for track in tracks { track.isPinned = pinned }
+        for folder in folders { folder.isPinned = pinned }
+        modelContext.saveNow()
+        isSelecting = false
+    }
+
+    private func moveSelection(to target: Folder?) {
+        for track in selectedTracks { track.folder = target }
+        modelContext.saveNow()
+        isSelecting = false
+    }
+
+    private func createFolderForSelection() {
+        askForFolderName(.create(moving: selectedTracks))
+        isSelecting = false
+    }
+
+    private func deleteSelection() {
+        // Pick everything out first: the lists change as soon as something is deleted
+        let tracks = selectedTracks
+        let folders = selectedFolders
+        isSelecting = false
+        for track in tracks { LibraryManager.shared.delete(track, from: modelContext) }
+        for folder in folders { delete(folder) }
     }
 
     private func folderRow(_ folder: Folder) -> some View {
@@ -101,17 +231,33 @@ struct FilteredTrackList: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
+                Spacer()
+                if folder.isPinned { pinMark }
             }
         }
         .contextMenu {
-            Button { askForFolderName(.rename(folder)) } label: { Label("Rename", systemImage: "pencil") }
-            Button(role: .destructive) { delete(folder) } label: { Label("Delete Folder (Keeps Songs)", systemImage: "trash") }
+            if !isSelecting {
+                pinButton(isPinned: folder.isPinned) { folder.isPinned.toggle() }
+                Button { askForFolderName(.rename(folder)) } label: { Label("Rename", systemImage: "pencil") }
+                Button(role: .destructive) { delete(folder) } label: { Label("Delete Folder (Keeps Songs)", systemImage: "trash") }
+            }
+        }
+    }
+
+    private func pinButton(isPinned: Bool, toggle: @escaping () -> Void) -> some View {
+        Button {
+            toggle()
+            modelContext.saveNow()
+        } label: {
+            Label(isPinned ? "Unpin" : "Pin", systemImage: isPinned ? "pin.slash" : "pin")
         }
     }
 
     // The options shown when a track is held down
     @ViewBuilder
     private func menu(for track: AudioTrack) -> some View {
+        pinButton(isPinned: track.isPinned) { track.isPinned.toggle() }
+
         Button { selectedTrackForEditing = track } label: { Label("Edit Info", systemImage: "pencil") }
 
         Menu {
@@ -124,7 +270,7 @@ struct FilteredTrackList: View {
                     }
                 }
             }
-            Button { askForFolderName(.create(moving: track)) } label: { Label("New Folder…", systemImage: "folder.badge.plus") }
+            Button { askForFolderName(.create(moving: [track])) } label: { Label("New Folder…", systemImage: "folder.badge.plus") }
             if track.folder != nil {
                 Button { move(track, to: nil) } label: { Label("Remove from Folder", systemImage: "folder.badge.minus") }
             }

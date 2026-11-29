@@ -10,6 +10,7 @@ struct LibraryScreen: View {
 
     @Environment(\.modelContext) private var modelContext
     @State private var searchText = ""
+    @State private var isSelecting = false
     @State private var showingFilePicker = false
     @State private var failedImports: [String] = []
     @State private var folderPrompt: FolderPrompt?
@@ -25,6 +26,7 @@ struct LibraryScreen: View {
         FilteredTrackList(
             viewModel: viewModel,
             selectedTrackForEditing: $selectedTrackForEditing,
+            isSelecting: $isSelecting,
             folder: folder,
             searchText: searchText,
             sortOrder: sortOrder,
@@ -34,8 +36,11 @@ struct LibraryScreen: View {
             extractAudio: extractAudio,
             saveToPhotos: saveToPhotos
         )
-        // The mini player gets its own space, so it never hides the last track
-        .safeAreaInset(edge: .bottom) { MiniPlayerView(viewModel: viewModel) }
+        // The mini player gets its own space, so it never hides the last track.
+        // While selecting, the selection buttons take its place.
+        .safeAreaInset(edge: .bottom) {
+            if !isSelecting { MiniPlayerView(viewModel: viewModel) }
+        }
         .overlay {
             if let busyMessage {
                 ProgressView(busyMessage)
@@ -46,20 +51,29 @@ struct LibraryScreen: View {
         .navigationTitle(folder?.name ?? "MyMusic")
         .searchable(text: $searchText, prompt: folder == nil ? "Search tracks or artists" : "Search this folder")
         .toolbar {
-            ToolbarItem(placement: folder == nil ? .topBarLeading : .topBarTrailing) {
-                sortMenu
-            }
-            // Folders cannot be put inside folders
-            if folder == nil {
+            if isSelecting {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { ask(.create(moving: nil)) } label: {
-                        Label("New Folder", systemImage: "folder.badge.plus")
+                    Button("Done") { isSelecting = false }
+                }
+            } else {
+                ToolbarItem(placement: folder == nil ? .topBarLeading : .topBarTrailing) {
+                    sortMenu
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Select") { isSelecting = true }
+                }
+                // Folders cannot be put inside folders
+                if folder == nil {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button { ask(.create(moving: [])) } label: {
+                            Label("New Folder", systemImage: "folder.badge.plus")
+                        }
                     }
                 }
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { showingFilePicker = true } label: {
-                    Label("Import", systemImage: "plus")
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { showingFilePicker = true } label: {
+                        Label("Import", systemImage: "plus")
+                    }
                 }
             }
         }
@@ -131,10 +145,11 @@ struct LibraryScreen: View {
         guard !name.isEmpty else { return }
 
         switch prompt {
-        case .create(let track):
+        case .create(let tracks):
             let newFolder = Folder(name: name)
             modelContext.insert(newFolder)
-            track?.folder = newFolder
+            // A track may have been deleted while the name was being typed
+            for track in tracks where !track.isDeleted { track.folder = newFolder }
         case .rename(let folder):
             folder.name = name
         }

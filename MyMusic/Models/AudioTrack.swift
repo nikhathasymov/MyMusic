@@ -18,6 +18,8 @@ final class AudioTrack: Identifiable, Equatable {
     var dateAdded: Date = Date()
     // nil means the track is on the main screen. Optional, so older libraries upgrade by themselves.
     var folder: Folder?
+    // Pinned tracks stay at the top of their list. The default upgrades older libraries.
+    var isPinned: Bool = false
 
     var displayName: String {
         // If the user clears the title field, go back to the original title

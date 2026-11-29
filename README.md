@@ -27,6 +27,8 @@ Taken in the iOS Simulator with invented songs and artwork. The volume slider on
 - Extract the sound of a video as a separate audio track (long-press the video)
 - Save a copy of a video to the Photos app (long-press the video). The app asks only for permission to add, not to see your photos
 - Delete with a swipe or a long press
+- Pin folders and tracks (long-press) so they stay at the top of their list
+- **Select** several items at once to pin, move or delete them, with Select All
 - Files that iOS cannot play are reported and not imported
 
 **Player**
@@ -89,7 +91,7 @@ Design decisions:
 
 ## Testing status
 
-**Checked in the iOS Simulator (iOS 27):** importing, search and sorting, editing titles and covers, deleting, playback controls, shuffle and repeat, video, sideways layout, speed, sleep timer, queue, hiding the controls, closing (button and swipe) and reopening the player, folders, audio extraction, saving a video to Photos (allowed and refused), keeping changes after the app is force-stopped, and upgrading a library saved before folders existed.
+**Checked in the iOS Simulator (iOS 27):** importing, search and sorting, editing titles and covers, deleting, playback controls, shuffle and repeat, video, sideways layout, speed, sleep timer, queue, hiding the controls, closing (button and swipe) and reopening the player, folders, audio extraction, saving a video to Photos (allowed and refused), selecting several items, pinning, keeping changes after the app is force-stopped, and upgrading a library saved before folders existed.
 
 **Tried on a real iPhone (15 Pro Max):** the author used most of the app, reports that it runs smoothly, and found no problems with the points below. This was an informal check, not a step-by-step test.
 - Playback with the screen locked, including video
@@ -97,6 +99,8 @@ Design decisions:
 - Behaviour during calls and when headphones are disconnected
 - The volume slider
 - Saving a video to Photos
+
+**Not yet tried on a real iPhone:** pinning and selecting several items.
 
 Versions of iOS earlier than 27 have not been systematically tested.
 

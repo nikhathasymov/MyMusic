@@ -4,7 +4,7 @@ import Foundation
 enum LibrarySort: Hashable {
     case title, artist, dateAdded
 
-    /// The tracks that match the search, in this order.
+    /// The tracks that match the search: pinned ones first, then in this order.
     ///
     /// This is done here and not by the database, because the title on screen may be one the
     /// user typed. It is worked out in code (`displayName`), which SwiftData cannot search or sort.
@@ -13,7 +13,10 @@ enum LibrarySort: Hashable {
             track.displayName.localizedStandardContains(search) ||
             (track.artist?.localizedStandardContains(search) ?? false)
         }
-        return matches.sorted(by: comesBefore)
+        return matches.sorted { first, second in
+            if first.isPinned != second.isPinned { return first.isPinned }
+            return comesBefore(first, second)
+        }
     }
 
     private func comesBefore(_ first: AudioTrack, _ second: AudioTrack) -> Bool {
