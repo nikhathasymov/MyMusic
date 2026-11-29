@@ -1,0 +1,36 @@
+import Foundation
+import SwiftData
+
+@Model
+final class AudioTrack: Identifiable, Equatable {
+    var id: UUID = UUID()
+    var title: String
+    var artist: String?
+    var album: String?
+    var fileName: String
+    var duration: TimeInterval
+    @Attribute(.externalStorage) var artworkData: Data?
+    
+    // User overrides
+    var userDisplayName: String?
+    var isVideo: Bool = false
+    
+    var displayName: String {
+        userDisplayName ?? title
+    }
+
+    init(title: String, artist: String? = nil, album: String? = nil, fileName: String, duration: TimeInterval, artworkData: Data? = nil, isVideo: Bool = false) {
+        self.title = title
+        self.artist = artist
+        self.album = album
+        self.fileName = fileName
+        self.duration = duration
+        self.artworkData = artworkData
+        self.isVideo = isVideo
+    }
+    
+    // Equatable conformance
+    static func == (lhs: AudioTrack, rhs: AudioTrack) -> Bool {
+        lhs.id == rhs.id
+    }
+}

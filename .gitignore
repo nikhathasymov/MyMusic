@@ -1,0 +1,44 @@
+# Build output
+build/
+DerivedData/
+.build/
+*.app
+*.ipa
+*.dSYM*
+
+# Personal Xcode settings
+xcuserdata/
+*.xcuserstate
+
+# macOS
+.DS_Store
+
+# Media files (never commit)
+*.mp3
+*.m4a
+*.aac
+*.wav
+*.aif
+*.aiff
+*.caf
+*.flac
+*.ogg
+*.mp4
+*.m4v
+*.mov
+*.mkv
+*.avi
+
+# Secrets and signing material
+.env
+.env.*
+*.p8
+*.p12
+*.pem
+*.key
+*.cer
+*.mobileprovision
+Secrets.xcconfig
+
+# Local Claude Code settings
+.claude/settings.local.json
