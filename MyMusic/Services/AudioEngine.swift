@@ -49,8 +49,11 @@ class AudioEngine {
     // MARK: - Controls
 
     func play(track: AudioTrack, in tracks: [AudioTrack]) {
+        let isAlreadyLoaded = track == currentTrack
+        // Next and previous follow the list the user chose from
         queue.start(with: track, in: tracks)
-        load(track)
+        // The same song carries on from where it is instead of starting again
+        if isAlreadyLoaded { resume() } else { load(track) }
     }
 
     func togglePlayback() {
@@ -89,7 +92,11 @@ class AudioEngine {
     }
 
     func jump(to track: AudioTrack) {
-        if let track = queue.jump(to: track) { load(track) }
+        if track == currentTrack {
+            resume()
+        } else if let track = queue.jump(to: track) {
+            load(track)
+        }
     }
 
     /// Moves forward, or backward with a negative number.

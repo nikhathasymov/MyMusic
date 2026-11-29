@@ -22,6 +22,9 @@ struct PlayQueue<Item: Equatable> {
 
     /// Starts playing `item` from the given list.
     mutating func start(with item: Item, in list: [Item]) {
+        // Choosing the current track again from the same list keeps the play order,
+        // so reopening the player does not mix up a shuffle
+        if item == current && list == items { return }
         items = list
         arrange(startingAt: item)
     }
