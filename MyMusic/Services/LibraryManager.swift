@@ -2,6 +2,7 @@ import Foundation
 import AVFoundation
 import UIKit
 import SwiftData
+import Photos
 
 class LibraryManager {
     static let shared = LibraryManager()
@@ -49,6 +50,24 @@ class LibraryManager {
         }
         // Save straight away, so the copy is not lost if the app is closed
         try context.save()
+    }
+
+    /// Adds a copy of a video to the Photos app. The library keeps its own copy.
+    func saveToPhotos(fileName: String) async throws {
+        // "Add only": the app may put things into Photos, but cannot look at what is there
+        let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
+        guard status == .authorized || status == .limited else { throw PhotoSaveError.notAllowed }
+
+        let url = fileURL(for: fileName)
+        do {
+            try await PHPhotoLibrary.shared().performChanges {
+                // Photos copies the file, so ours stays where it is
+                PHAssetCreationRequest.forAsset().addResource(with: .video, fileURL: url, options: nil)
+            }
+        } catch {
+            print("Failed to save to Photos: \(error)")
+            throw PhotoSaveError.failed
+        }
     }
 
     /// Saves the sound of a media file as a new .m4a file in the app's storage.

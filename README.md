@@ -25,6 +25,7 @@ Taken in the iOS Simulator with invented songs and artwork. The volume slider on
 - Edit the title, artist and cover
 - Folders: create, rename and delete them, and move tracks in and out. Deleting a folder keeps its tracks
 - Extract the sound of a video as a separate audio track (long-press the video)
+- Save a copy of a video to the Photos app (long-press the video). The app asks only for permission to add, not to see your photos
 - Delete with a swipe or a long press
 - Files that iOS cannot play are reported and not imported
 
@@ -72,7 +73,7 @@ MyMusic/
 │   └── LibraryManager.swift   Import, delete, metadata, thumbnails, audio extraction
 ├── ViewModels/     State shared by the screens
 └── Views/          SwiftUI screens
-MyMusic-Info.plist  Background audio setting
+MyMusic-Info.plist  Background audio setting and the Photos permission message
 ```
 
 Design decisions:
@@ -88,13 +89,15 @@ Design decisions:
 
 ## Testing status
 
-**Checked in the iOS Simulator (iOS 27):** importing, search and sorting, editing titles and covers, deleting, playback controls, shuffle and repeat, video, sideways layout, speed, sleep timer, queue, hiding the controls, closing (button and swipe) and reopening the player, folders, audio extraction, keeping changes after the app is force-stopped, and upgrading a library saved before folders existed.
+**Checked in the iOS Simulator (iOS 27):** importing, search and sorting, editing titles and covers, deleting, playback controls, shuffle and repeat, video, sideways layout, speed, sleep timer, queue, hiding the controls, closing (button and swipe) and reopening the player, folders, audio extraction, saving a video to Photos (allowed and refused), keeping changes after the app is force-stopped, and upgrading a library saved before folders existed.
 
 **Tried on a real iPhone (15 Pro Max):** the author used most of the app, reports that it runs smoothly, and found no problems with the points below. This was an informal check, not a step-by-step test.
 - Playback with the screen locked, including video
 - Lock screen, Control Center and headphone buttons
 - Behaviour during calls and when headphones are disconnected
 - The volume slider
+
+**Not yet tried on a real iPhone:** saving a video to Photos.
 
 Versions of iOS earlier than 27 have not been systematically tested.
 
@@ -104,5 +107,6 @@ Versions of iOS earlier than 27 have not been systematically tested.
 - A track can be in only one folder, and folders cannot contain other folders
 - No progress indicator while large files are importing
 - No equalizer
+- Audio tracks cannot be exported back out of the app; only videos can be saved, to Photos
 - Shuffle, repeat, speed and playback position are not remembered after the app is closed
 - Opening the app may pause audio from other apps

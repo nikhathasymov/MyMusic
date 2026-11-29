@@ -16,6 +16,9 @@ struct LibraryScreen: View {
     @State private var folderName = ""
     @State private var isExtracting = false
     @State private var extractionMessage: String?
+    @State private var isSavingToPhotos = false
+    @State private var savedToPhotos = false
+    @State private var photoErrorMessage: String?
 
     var body: some View {
         // Pass the search and sort info to our subview
@@ -26,14 +29,16 @@ struct LibraryScreen: View {
             searchText: searchText,
             sortOrder: sortOrder,
             isExtracting: isExtracting,
+            isSavingToPhotos: isSavingToPhotos,
             askForFolderName: ask,
-            extractAudio: extractAudio
+            extractAudio: extractAudio,
+            saveToPhotos: saveToPhotos
         )
         // The mini player gets its own space, so it never hides the last track
         .safeAreaInset(edge: .bottom) { MiniPlayerView(viewModel: viewModel) }
         .overlay {
-            if isExtracting {
-                ProgressView("Extracting audio…")
+            if let busyMessage {
+                ProgressView(busyMessage)
                     .padding(24)
                     .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
             }
@@ -71,6 +76,16 @@ struct LibraryScreen: View {
         } message: {
             Text(extractionMessage ?? "")
         }
+        .alert("Saved to Photos", isPresented: $savedToPhotos) {
+            Button("OK") {}
+        } message: {
+            Text("A copy of the video is now in the Photos app.")
+        }
+        .alert("Couldn't Save to Photos", isPresented: Binding(get: { photoErrorMessage != nil }, set: { if !$0 { photoErrorMessage = nil } })) {
+            Button("OK") {}
+        } message: {
+            Text(photoErrorMessage ?? "")
+        }
         .alert(promptTitle, isPresented: Binding(get: { folderPrompt != nil }, set: { if !$0 { folderPrompt = nil } }), presenting: folderPrompt) { prompt in
             TextField("Folder name", text: $folderName)
             Button("Cancel", role: .cancel) {}
@@ -88,6 +103,13 @@ struct LibraryScreen: View {
         } label: {
             Label("Sort", systemImage: "arrow.up.arrow.down")
         }
+    }
+
+    // What to show next to the spinner, or nil when nothing is being worked on
+    private var busyMessage: String? {
+        if isExtracting { return "Extracting audio…" }
+        if isSavingToPhotos { return "Saving to Photos…" }
+        return nil
     }
 
     private var promptTitle: String {
@@ -150,6 +172,21 @@ struct LibraryScreen: View {
                 extractionMessage = error.localizedDescription
             }
             isExtracting = false
+        }
+    }
+
+    private func saveToPhotos(_ video: AudioTrack) {
+        // Read the file name now, while the track certainly still exists
+        let fileName = video.fileName
+        isSavingToPhotos = true
+        Task {
+            do {
+                try await LibraryManager.shared.saveToPhotos(fileName: fileName)
+                savedToPhotos = true
+            } catch {
+                photoErrorMessage = error.localizedDescription
+            }
+            isSavingToPhotos = false
         }
     }
 }

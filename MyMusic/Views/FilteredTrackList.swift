@@ -19,8 +19,10 @@ struct FilteredTrackList: View {
     let searchText: String
     let sortOrder: LibrarySort
     let isExtracting: Bool
+    let isSavingToPhotos: Bool
     let askForFolderName: (FolderPrompt) -> Void
     let extractAudio: (AudioTrack) -> Void
+    let saveToPhotos: (AudioTrack) -> Void
 
     // A folder shows its own tracks. The main screen shows tracks that are in no folder,
     // but searching there looks through everything.
@@ -130,10 +132,12 @@ struct FilteredTrackList: View {
             Label("Move to Folder", systemImage: "folder")
         }
 
-        // Only a video has sound worth copying out
+        // Only for videos: a song has no sound to copy out, and Photos cannot hold songs
         if track.isVideo {
             Button { extractAudio(track) } label: { Label("Extract Audio (M4A Copy)", systemImage: "waveform") }
                 .disabled(isExtracting)
+            Button { saveToPhotos(track) } label: { Label("Save to Photos", systemImage: "square.and.arrow.down") }
+                .disabled(isSavingToPhotos)
         }
 
         Button(role: .destructive) { LibraryManager.shared.delete(track, from: modelContext) } label: { Label("Delete", systemImage: "trash") }

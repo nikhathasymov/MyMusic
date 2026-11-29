@@ -8,5 +8,9 @@
 	<array>
 		<string>audio</string>
 	</array>
+	<!-- Shown when the app first asks to save a video to Photos.
+	     This permission only allows adding, not looking at the photos. -->
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>MyMusic saves the videos you choose to your photo library.</string>
 </dict>
 </plist>
