@@ -28,6 +28,59 @@ class LibraryManager {
         }
     }
 
+    /// Adds a copy of a video's sound to the library as an audio track. The video is not changed.
+    @MainActor
+    func addAudioCopy(of video: AudioTrack, to context: ModelContext) async throws {
+        // Read everything first: the user may delete the video while this runs
+        let title = "\(video.displayName) (Audio)"
+        let artist = video.artist
+        let album = video.album
+        let artworkData = video.artworkData
+        let folder = video.folder
+
+        let copy = try await extractAudio(from: video.fileName)
+
+        let track = AudioTrack(title: title, artist: artist, album: album, fileName: copy.fileName,
+                               duration: copy.duration, artworkData: artworkData, isVideo: false)
+        context.insert(track)
+        // Put it next to the video, unless that folder has been deleted meanwhile
+        if let folder, !folder.isDeleted, folder.modelContext != nil {
+            track.folder = folder
+        }
+        // Save straight away, so the copy is not lost if the app is closed
+        try context.save()
+    }
+
+    /// Saves the sound of a media file as a new .m4a file in the app's storage.
+    /// It is M4A because Apple's frameworks can play MP3 but cannot create it.
+    private func extractAudio(from fileName: String) async throws -> (fileName: String, duration: TimeInterval) {
+        let asset = AVURLAsset(url: fileURL(for: fileName))
+        guard try await !asset.loadTracks(withMediaType: .audio).isEmpty else { throw ExtractionError.noSound }
+        guard let export = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetAppleM4A) else {
+            throw ExtractionError.failed
+        }
+
+        let newName = "\(UUID().uuidString).m4a"
+        let destination = fileURL(for: newName)
+        do {
+            if #available(iOS 18, *) {
+                try await export.export(to: destination, as: .m4a)
+            } else {
+                export.outputURL = destination
+                export.outputFileType = .m4a
+                await export.export()
+                if export.status != .completed { throw export.error ?? ExtractionError.failed }
+            }
+        } catch {
+            // Don't leave half a file behind
+            try? FileManager.default.removeItem(at: destination)
+            throw error
+        }
+
+        let duration = (try? await AVURLAsset(url: destination).load(.duration))?.seconds ?? 0
+        return (newName, duration.isFinite ? duration : 0)
+    }
+
     // Main function to handle multiple files
     func importFiles(from urls: [URL]) async -> ImportResult {
         var result = ImportResult()

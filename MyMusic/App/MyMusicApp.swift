@@ -14,6 +14,6 @@ struct MyMusicApp: App {
         WindowGroup {
             LibraryView()
         }
-        .modelContainer(for: AudioTrack.self)
+        .modelContainer(for: [AudioTrack.self, Folder.self])
     }
 }	

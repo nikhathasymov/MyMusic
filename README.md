@@ -12,7 +12,7 @@ Built with Swift, SwiftUI, SwiftData, AVFoundation and MediaPlayer. It uses no t
 
 | Library | Audio | Video | Edit info |
 |---|---|---|---|
-| <img src="docs/screenshots/library.png" width="200" alt="Library with five tracks and a mini player"> | <img src="docs/screenshots/player.png" width="200" alt="Player showing cover art and playback controls"> | <img src="docs/screenshots/video.png" width="200" alt="Player showing a video in its own shape"> | <img src="docs/screenshots/edit.png" width="200" alt="Screen for editing cover, title and artist"> |
+| <img src="docs/screenshots/library.png" width="200" alt="Library with a folder, three tracks and a mini player"> | <img src="docs/screenshots/player.png" width="200" alt="Player showing cover art and playback controls"> | <img src="docs/screenshots/video.png" width="200" alt="Player showing a video in its own shape"> | <img src="docs/screenshots/edit.png" width="200" alt="Screen for editing cover, title and artist"> |
 
 Taken in the iOS Simulator with invented songs and artwork. The volume slider only appears on a real iPhone.
 
@@ -23,6 +23,8 @@ Taken in the iOS Simulator with invented songs and artwork. The volume slider on
 - Reads title, artist, album and cover art from each file, and makes a thumbnail for videos without a cover
 - Search by title or artist; sort by title, artist or date added
 - Edit the title, artist and cover
+- Folders: create, rename and delete them, and move tracks in and out. Deleting a folder keeps its tracks
+- Extract the sound of a video as a separate audio track (long-press the video)
 - Delete with a swipe or a long press
 - Files that iOS cannot play are reported and not imported
 
@@ -34,10 +36,12 @@ Taken in the iOS Simulator with invented songs and artwork. The volume slider on
 - Sleep timer: 5 to 60 minutes, or the end of the current track
 - Queue list and volume slider
 - Mini player in the library; tapping the track that is playing reopens it without restarting
+- Tap the picture to hide or show the controls
+- Close with the button or by swiping down on the picture
 
 **Video**
 - Shown in its own shape, wide or tall
-- Fills the screen when the phone is turned sideways (tap to show or hide the controls)
+- Fills the screen when the phone is turned sideways
 - Audio-only mode
 
 **Background audio** (see [Testing status](#testing-status))
@@ -63,10 +67,10 @@ With a free Apple ID, the installed app stops opening after 7 days. Run it from 
 ```
 MyMusic/
 ├── App/            App start-up: audio session and database
-├── Models/         Data and rules (track, play queue, sorting, repeat, sleep timer)
+├── Models/         Data and rules (track, folder, play queue, sorting, repeat, sleep timer)
 ├── Services/
 │   ├── AudioEngine.swift      Playback, background audio, lock screen
-│   └── LibraryManager.swift   Import, delete, metadata, thumbnails
+│   └── LibraryManager.swift   Import, delete, metadata, thumbnails, audio extraction
 ├── ViewModels/     State shared by the screens
 └── Views/          SwiftUI screens
 MyMusic-Info.plist  Background audio setting
@@ -78,12 +82,14 @@ Design decisions:
 - **One audio player for the whole app.** Screens only show its state, so closing the player screen does not interrupt playback.
 - **Play and pause state is read from the player, never set by hand.** That keeps the buttons correct when something else pauses playback, such as a call.
 - **The play queue is plain Swift with no audio code**, so shuffle and repeat rules can be tested on their own.
+- **A folder is only a database record.** Moving a track changes which folder it points to; the file itself stays where it is.
+- **Extracted audio is saved as M4A**, not MP3, because Apple's frameworks can play MP3 but cannot create it.
 - **Search and sort happen in Swift.** The title on screen may be one the user typed, worked out in code, which the database cannot search.
 - **Video is drawn on a player layer that is detached in the background**, so that the sound can carry on.
 
 ## Testing status
 
-**Checked in the iOS Simulator (iOS 27):** importing, search and sorting, editing titles and covers, deleting, playback controls, shuffle and repeat, video and audio-only mode, sideways layout, speed, sleep timer, queue, and closing and reopening the player.
+**Checked in the iOS Simulator (iOS 27):** importing, search and sorting, editing titles and covers, deleting, playback controls, shuffle and repeat, video and audio-only mode, sideways layout, speed, sleep timer, queue, hiding the controls, closing (button and swipe) and reopening the player, folders, audio extraction, and upgrading a library saved before folders existed.
 
 **Still to be confirmed on a real iPhone:**
 - Playback with the screen locked, including video
@@ -95,8 +101,8 @@ Versions of iOS earlier than 27 have not been systematically tested.
 
 ## Known limitations
 
-- No playlists, folders, favorites or settings screen
-- The full-screen player closes with its button only, not by swiping down
+- No playlists, favorites or settings screen
+- A track can be in only one folder, and folders cannot contain other folders
 - No progress indicator while large files are importing
 - No equalizer
 - Shuffle, repeat, speed and playback position are not remembered after the app is closed
