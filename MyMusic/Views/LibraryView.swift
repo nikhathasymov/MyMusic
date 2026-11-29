@@ -8,6 +8,7 @@ struct LibraryView: View {
     @State private var sortOrder = SortDescriptor(\AudioTrack.title)
     @State private var showingFilePicker = false
     @State private var selectedTrackForEditing: AudioTrack? = nil
+    @State private var failedImports: [String] = []
     @State var viewModel = PlayerViewModel()
 
     var body: some View {
@@ -52,14 +53,21 @@ struct LibraryView: View {
             .fileImporter(isPresented: $showingFilePicker, allowedContentTypes: [.audio, .movie], allowsMultipleSelection: true) { result in
                 if case .success(let urls) = result {
                     Task {
-                        let dataList = await LibraryManager.shared.importFiles(from: urls)
-                        for d in dataList {
+                        let imported = await LibraryManager.shared.importFiles(from: urls)
+                        failedImports = imported.failedNames
+                        for d in imported.tracks {
                             let newTrack = AudioTrack(title: d.title, artist: d.artist, album: d.album, fileName: d.fileName, duration: d.duration, artworkData: d.artworkData, isVideo: d.isVideo)
                             modelContext.insert(newTrack)
                         }
                     }
                 }
             }
+            .alert("Couldn't Import", isPresented: Binding(get: { !failedImports.isEmpty }, set: { if !$0 { failedImports = [] } })) {
+                Button("OK") {}
+            } message: {
+                Text("These files could not be copied or played:\n" + failedImports.joined(separator: "\n"))
+            }
+            .task { await LibraryManager.shared.repairVideos(in: modelContext) }
             .sheet(isPresented: $viewModel.showPlayer) { MusicPlayerView(viewModel: viewModel) }
             .sheet(item: $selectedTrackForEditing) { track in TrackEditorView(track: track) }
         }
@@ -69,7 +77,7 @@ struct LibraryView: View {
     private func miniPlayerView(track: AudioTrack) -> some View {
         HStack {
             if let data = track.artworkData, let img = UIImage(data: data) {
-                Image(uiImage: img).resizable().frame(width: 45, height: 45).cornerRadius(8)
+                Image(uiImage: img).resizable().scaledToFill().frame(width: 45, height: 45).clipShape(RoundedRectangle(cornerRadius: 8))
             } else {
                 RoundedRectangle(cornerRadius: 8).fill(.gray.opacity(0.2)).frame(width: 45, height: 45)
                     .overlay(Image(systemName: "music.note"))

@@ -16,8 +16,9 @@ struct TrackRowView: View {
             if let data = track.artworkData, let img = UIImage(data: data) {
                 Image(uiImage: img)
                     .resizable()
+                    .scaledToFill()
                     .frame(width: 50, height: 50)
-                    .cornerRadius(6)
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
             } else {
                 RoundedRectangle(cornerRadius: 6)
                     .fill(.gray.opacity(0.2))
