@@ -15,8 +15,6 @@ class AudioEngine {
     private(set) var isPlaying = false
     private(set) var currentTime: TimeInterval = 0
     var repeatMode: RepeatMode = .off
-    /// Play videos as sound only
-    var isAudioOnly = false
     private(set) var speed: Float = 1
     private(set) var sleepTimer: SleepTimer = .off
     /// The clock time a minutes timer stops playback, otherwise nil

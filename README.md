@@ -42,7 +42,6 @@ Taken in the iOS Simulator with invented songs and artwork. The volume slider on
 **Video**
 - Shown in its own shape, wide or tall
 - Fills the screen when the phone is turned sideways
-- Audio-only mode
 
 **Background audio** (see [Testing status](#testing-status))
 - Keeps playing when the app is in the background
@@ -89,7 +88,7 @@ Design decisions:
 
 ## Testing status
 
-**Checked in the iOS Simulator (iOS 27):** importing, search and sorting, editing titles and covers, deleting, playback controls, shuffle and repeat, video and audio-only mode, sideways layout, speed, sleep timer, queue, hiding the controls, closing (button and swipe) and reopening the player, folders, audio extraction, and upgrading a library saved before folders existed.
+**Checked in the iOS Simulator (iOS 27):** importing, search and sorting, editing titles and covers, deleting, playback controls, shuffle and repeat, video, sideways layout, speed, sleep timer, queue, hiding the controls, closing (button and swipe) and reopening the player, folders, audio extraction, and upgrading a library saved before folders existed.
 
 **Still to be confirmed on a real iPhone:**
 - Playback with the screen locked, including video

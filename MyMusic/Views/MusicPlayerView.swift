@@ -207,31 +207,17 @@ struct MusicPlayerView: View {
 
     @ViewBuilder
     private func media(for track: AudioTrack) -> some View {
-        if track.isVideo && !engine.isAudioOnly {
+        if track.isVideo {
             VideoSurface(player: engine.player)
         } else if let data = track.artworkData, let image = UIImage(data: data) {
             // Keeps the picture's own shape
             Image(uiImage: image)
                 .resizable()
                 .scaledToFit()
-                .overlay(alignment: .bottom) { audioOnlyBadge(for: track) }
         } else {
             Image(systemName: "music.note")
                 .font(.system(size: 100))
                 .foregroundStyle(.secondary)
-        }
-    }
-
-    // Without this, the still picture of a video looks like a frozen video
-    @ViewBuilder
-    private func audioOnlyBadge(for track: AudioTrack) -> some View {
-        if track.isVideo {
-            Label("Audio only", systemImage: "headphones")
-                .font(.footnote.bold())
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(.black.opacity(0.7), in: Capsule())
-                .padding(.bottom, 10)
         }
     }
 
@@ -268,22 +254,12 @@ struct MusicPlayerView: View {
     }
 
     private var toolButtons: some View {
-        let isVideo = engine.currentTrack?.isVideo == true
-
-        return HStack {
+        HStack {
             iconButton("gobackward.10", label: "Back 10 seconds") { engine.skip(by: -10) }
             Spacer()
             iconButton("goforward.10", label: "Forward 10 seconds") { engine.skip(by: 10) }
             Spacer()
             speedMenu
-            Spacer()
-            // Only videos have a picture to turn off
-            iconButton("headphones", label: engine.isAudioOnly ? "Audio only on" : "Audio only off",
-                       isOn: isVideo && engine.isAudioOnly) {
-                engine.isAudioOnly.toggle()
-            }
-            .disabled(!isVideo)
-            .opacity(isVideo ? 1 : 0.35)
             Spacer()
             sleepMenu
         }
