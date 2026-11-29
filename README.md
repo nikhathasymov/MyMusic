@@ -96,8 +96,7 @@ Design decisions:
 - Lock screen, Control Center and headphone buttons
 - Behaviour during calls and when headphones are disconnected
 - The volume slider
-
-**Not yet tried on a real iPhone:** saving a video to Photos.
+- Saving a video to Photos
 
 Versions of iOS earlier than 27 have not been systematically tested.
 
