@@ -8,13 +8,21 @@ struct MusicPlayerView: View {
     // Where the thumb is while a finger is on the time bar; nil otherwise
     @State private var dragTime: TimeInterval?
     @State private var showingQueue = false
-    @State private var showingSidewaysControls = true
+    // Tapping the picture hides everything around it, and tapping again brings it back
+    @State private var showingControls = true
+    // How far a finger has dragged the player down; goes back to 0 when the finger lifts
+    @GestureState(resetTransaction: Transaction(animation: .spring(duration: 0.3))) private var dragOffset: CGFloat = 0
+    // Takes the player the rest of the way off the screen after a swipe
+    @State private var closingOffset: CGFloat = 0
 
     private let speeds: [Float] = [0.5, 0.75, 1, 1.25, 1.5, 2]
     private let sleepMinutes = [5, 15, 30, 45, 60]
     private let barColor = Color(white: 0.08)
 
     private var engine: AudioEngine { viewModel.engine }
+
+    // Always shown when nothing is loaded, so the close button cannot get lost
+    private var controlsVisible: Bool { showingControls || engine.currentTrack == nil }
 
     var body: some View {
         Group {
@@ -26,47 +34,97 @@ struct MusicPlayerView: View {
         }
         .background(Color.black.ignoresSafeArea())
         .foregroundStyle(.white)
+        // Move the screen as one piece, so the bars do not re-arrange themselves on the way down
+        .geometryGroup()
+        .offset(y: max(dragOffset, closingOffset))
+        // Lets the library show behind the player while it is dragged down
+        .presentationBackground(.clear)
+        .statusBarHidden(!controlsVisible)
+        .persistentSystemOverlays(controlsVisible ? .automatic : .hidden)
         .sheet(isPresented: $showingQueue) { QueueView(engine: engine) }
+    }
+
+    // MARK: - Gestures
+
+    private func toggleControls() {
+        withAnimation(.easeInOut(duration: 0.25)) { showingControls.toggle() }
+    }
+
+    // Swiping down on the picture closes the player, like the close button
+    private var swipeDownToClose: some Gesture {
+        // Measured against the screen, because the view moves under the finger
+        DragGesture(minimumDistance: 15, coordinateSpace: .global)
+            .updating($dragOffset) { value, offset, _ in
+                // Ignore sideways and upward swipes
+                if value.translation.height > abs(value.translation.width) {
+                    offset = value.translation.height
+                }
+            }
+            .onEnded { value in
+                let distance = value.translation.height
+                // Far enough, or a quick flick
+                guard distance > abs(value.translation.width),
+                      distance > 120 || value.predictedEndTranslation.height > 300 else { return }
+                closingOffset = distance
+                // Finish the slide ourselves, then remove the screen without a second animation.
+                // 1500 points is taller than any iPhone.
+                withAnimation(.easeOut(duration: 0.35)) {
+                    closingOffset = 1500
+                } completion: {
+                    var transaction = Transaction()
+                    transaction.disablesAnimations = true
+                    withTransaction(transaction) { viewModel.showPlayer = false }
+                }
+            }
     }
 
     // MARK: - Layouts
 
     private var uprightLayout: some View {
         VStack(spacing: 0) {
-            topBar
-                .background(barColor.ignoresSafeArea(edges: .top))
+            if controlsVisible {
+                topBar
+                    .background(barColor.ignoresSafeArea(edges: .top))
+                    .transition(.opacity)
+            }
 
-            if let track = engine.currentTrack {
-                VStack(spacing: 2) {
-                    Text(track.displayName).font(.title3).bold()
-                    if let artist = track.artist, !artist.isEmpty {
-                        Text(artist).font(.subheadline).foregroundStyle(.secondary)
+            // The title and picture: tap to hide or show the controls, swipe down to close
+            VStack(spacing: 0) {
+                if let track = engine.currentTrack {
+                    if controlsVisible {
+                        titleText(for: track).transition(.opacity)
                     }
+                    // Takes all the space left over, edge to edge
+                    media(for: track)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    Spacer()
                 }
-                .lineLimit(1)
-                .padding(.horizontal)
-                .padding(.vertical, 8)
-
-                // Takes all the space left over, edge to edge
-                media(for: track)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                Spacer()
             }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+            .onTapGesture { toggleControls() }
+            .gesture(swipeDownToClose)
+            .accessibilityAction(named: "Show or hide controls") { toggleControls() }
 
-            VStack(spacing: 22) {
-                transportButtons
-                volumeRow
-                toolButtons
+            if controlsVisible {
+                VStack(spacing: 22) {
+                    transportButtons
+                    volumeRow
+                    toolButtons
+                }
+                .padding(.horizontal, 24)
+                .padding(.top, 20)
+                .padding(.bottom, 8)
+                .background(barColor.ignoresSafeArea(edges: .bottom))
+                .transition(.opacity)
             }
-            .padding(.horizontal, 24)
-            .padding(.top, 20)
-            .padding(.bottom, 8)
-            .background(barColor.ignoresSafeArea(edges: .bottom))
         }
+        // With the controls gone, the picture is centred on the whole screen
+        .ignoresSafeArea(edges: controlsVisible ? [] : .all)
     }
 
-    // The picture fills the screen; tap it to hide or show the controls
+    // The picture fills the screen, with the controls on top of it
     private var sidewaysLayout: some View {
         ZStack {
             if let track = engine.currentTrack {
@@ -76,9 +134,11 @@ struct MusicPlayerView: View {
             }
             Color.clear
                 .contentShape(Rectangle())
-                .onTapGesture { showingSidewaysControls.toggle() }
+                .onTapGesture { toggleControls() }
+                .gesture(swipeDownToClose)
+                .accessibilityAction(named: "Show or hide controls") { toggleControls() }
 
-            if showingSidewaysControls {
+            if controlsVisible {
                 VStack {
                     topBar.background(Color.black.opacity(0.6).ignoresSafeArea(edges: [.top, .horizontal]))
                     Spacer()
@@ -88,6 +148,7 @@ struct MusicPlayerView: View {
                         .frame(maxWidth: 460)
                         .background(.black.opacity(0.6), in: Capsule())
                 }
+                .transition(.opacity)
             }
         }
     }
@@ -130,6 +191,18 @@ struct MusicPlayerView: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 4)
+    }
+
+    private func titleText(for track: AudioTrack) -> some View {
+        VStack(spacing: 2) {
+            Text(track.displayName).font(.title3).bold()
+            if let artist = track.artist, !artist.isEmpty {
+                Text(artist).font(.subheadline).foregroundStyle(.secondary)
+            }
+        }
+        .lineLimit(1)
+        .padding(.horizontal)
+        .padding(.vertical, 8)
     }
 
     @ViewBuilder
