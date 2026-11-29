@@ -5,7 +5,7 @@ import SwiftData
 struct LibraryView: View {
     @Environment(\.modelContext) private var modelContext
     @State private var searchText = ""
-    @State private var sortOrder = SortDescriptor(\AudioTrack.title)
+    @State private var sortOrder = LibrarySort.title
     @State private var showingFilePicker = false
     @State private var selectedTrackForEditing: AudioTrack? = nil
     @State private var failedImports: [String] = []
@@ -15,10 +15,10 @@ struct LibraryView: View {
         NavigationStack {
             // Pass the search and sort info to our subview
             FilteredTrackList(
-                searchText: searchText,
-                sortOrder: sortOrder,
                 viewModel: viewModel,
-                selectedTrackForEditing: $selectedTrackForEditing
+                selectedTrackForEditing: $selectedTrackForEditing,
+                searchText: searchText,
+                sortOrder: sortOrder
             )
             // The mini player gets its own space, so it never hides the last track
             .safeAreaInset(edge: .bottom) {
@@ -35,9 +35,9 @@ struct LibraryView: View {
                 ToolbarItem(placement: .topBarLeading) {
                     Menu {
                         Picker("Sort By", selection: $sortOrder) {
-                            Text("Title").tag(SortDescriptor(\AudioTrack.title))
-                            Text("Artist").tag(SortDescriptor(\AudioTrack.artist))
-                            Text("Date Added").tag(SortDescriptor(\AudioTrack.dateAdded, order: .reverse))
+                            Text("Title").tag(LibrarySort.title)
+                            Text("Artist").tag(LibrarySort.artist)
+                            Text("Date Added").tag(LibrarySort.dateAdded)
                         }
                     } label: {
                         Image(systemName: "arrow.up.arrow.down")

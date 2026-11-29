@@ -10,29 +10,16 @@ import SwiftData
 
 struct FilteredTrackList: View {
     @Environment(\.modelContext) private var modelContext
-    @Query private var tracks: [AudioTrack]
+    @Query private var allTracks: [AudioTrack]
     @Bindable var viewModel: PlayerViewModel
     @Binding var selectedTrackForEditing: AudioTrack?
-    private let searchText: String
-
-    init(searchText: String, sortOrder: SortDescriptor<AudioTrack>, viewModel: PlayerViewModel, selectedTrackForEditing: Binding<AudioTrack?>) {
-        self.searchText = searchText
-        self.viewModel = viewModel
-        self._selectedTrackForEditing = selectedTrackForEditing
-        
-        let predicate = #Predicate<AudioTrack> { track in
-            if searchText.isEmpty {
-                return true
-            } else {
-                return track.title.localizedStandardContains(searchText) ||
-                       (track.artist?.localizedStandardContains(searchText) ?? false)
-            }
-        }
-        
-        _tracks = Query(filter: predicate, sort: [sortOrder])
-    }
+    let searchText: String
+    let sortOrder: LibrarySort
 
     var body: some View {
+        // What is on screen: filtered and sorted by the names the user sees
+        let tracks = sortOrder.arrange(allTracks, matching: searchText)
+
         List {
             ForEach(tracks) { track in
                 TrackRowView(track: track)
@@ -48,7 +35,7 @@ struct FilteredTrackList: View {
                         Button(role: .destructive) { LibraryManager.shared.delete(track, from: modelContext) } label: { Label("Delete", systemImage: "trash") }
                     }
             }
-            .onDelete(perform: deleteTracks)
+            .onDelete { offsets in delete(offsets, from: tracks) }
         }
         .overlay {
             if tracks.isEmpty {
@@ -62,7 +49,7 @@ struct FilteredTrackList: View {
         }
     }
 
-    private func deleteTracks(offsets: IndexSet) {
+    private func delete(_ offsets: IndexSet, from tracks: [AudioTrack]) {
         // Pick out the tracks first: the list changes as soon as one is deleted
         let selected = offsets.map { tracks[$0] }
         for track in selected {

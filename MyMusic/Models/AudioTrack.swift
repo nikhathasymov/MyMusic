@@ -18,7 +18,11 @@ final class AudioTrack: Identifiable, Equatable {
     var dateAdded: Date = Date()
 
     var displayName: String {
-        userDisplayName ?? title
+        // If the user clears the title field, go back to the original title
+        if let name = userDisplayName, !name.trimmingCharacters(in: .whitespaces).isEmpty {
+            return name
+        }
+        return title
     }
 
     init(title: String, artist: String? = nil, album: String? = nil, fileName: String, duration: TimeInterval, artworkData: Data? = nil, isVideo: Bool = false) {

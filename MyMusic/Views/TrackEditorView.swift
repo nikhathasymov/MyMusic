@@ -28,7 +28,8 @@ struct TrackEditorView: View {
                 }
                 Section("Details") {
                     TextField("Title", text: Binding(get: { track.userDisplayName ?? track.title }, set: { track.userDisplayName = $0 }))
-                    TextField("Artist", text: Binding(get: { track.artist ?? "" }, set: { track.artist = $0 }))
+                    // An empty field means no artist, so the list shows "Unknown Artist"
+                    TextField("Artist", text: Binding(get: { track.artist ?? "" }, set: { track.artist = $0.isEmpty ? nil : $0 }))
                 }
             }
             .navigationTitle("Edit Metadata")
