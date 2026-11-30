@@ -5,6 +5,8 @@ DerivedData/
 *.app
 *.ipa
 *.dSYM*
+*.xcarchive
+*.xcresult
 
 # Personal Xcode settings
 xcuserdata/
@@ -28,6 +30,18 @@ xcuserdata/
 *.mov
 *.mkv
 *.avi
+*.m4b
+*.m4r
+*.opus
+*.webm
+*.wmv
+*.3gp
+*.mpg
+*.mpeg
+# Photos from a phone (the app's own pictures are .png)
+*.heic
+*.jpg
+*.jpeg
 
 # Secrets and signing material
 .env
@@ -37,6 +51,7 @@ xcuserdata/
 *.pem
 *.key
 *.cer
+*.certSigningRequest
 *.mobileprovision
 Secrets.xcconfig
 

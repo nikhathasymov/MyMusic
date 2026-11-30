@@ -14,7 +14,7 @@ Built with Swift, SwiftUI, SwiftData, AVFoundation and MediaPlayer. It uses no t
 |---|---|---|---|
 | <img src="docs/screenshots/library.png" width="200" alt="Library with a folder, three tracks and a mini player"> | <img src="docs/screenshots/player.png" width="200" alt="Player showing cover art and playback controls"> | <img src="docs/screenshots/video.png" width="200" alt="Player showing a video in its own shape"> | <img src="docs/screenshots/edit.png" width="200" alt="Screen for editing cover, title and artist"> |
 
-Taken in the iOS Simulator with invented songs and artwork. The volume slider only appears on a real iPhone.
+Taken in the iOS Simulator with invented songs and artwork, before pinning and the **Select** button were added. The volume slider only appears on a real iPhone.
 
 ## Features
 
@@ -55,7 +55,7 @@ Taken in the iOS Simulator with invented songs and artwork. The volume slider on
 
 You need a Mac with Xcode (developed with Xcode 27.2). The app targets iOS 17 or later and is designed for iPhone.
 
-1. Open `MyMusic.xcodeproj`.
+1. Clone or download this repository, then open `MyMusic.xcodeproj`.
 2. To use a real iPhone, select the **MyMusic** target, open **Signing & Capabilities**, choose your own team and change the bundle identifier to one of your own.
 3. Pick an iPhone or a simulator at the top of the window and press **⌘R**.
 4. On a real iPhone you may also need to turn on **Developer Mode** (Settings → Privacy & Security) and trust your developer profile (Settings → General → VPN & Device Management).
