@@ -8,13 +8,20 @@ Built with Swift, SwiftUI, SwiftData, AVFoundation and MediaPlayer. It uses no t
 
 > This is a learning and portfolio project, **built with AI assistance**. An earlier version was written with help from Google Gemini. It was then turned into a working Xcode project, fixed and extended with Claude Code.
 
+## My part
+
+- Set the goal: an offline player to replace the app I had been using
+- Chose the features, including folders, audio extraction from videos, a sleep timer, pinning, selecting several items and saving videos to Photos
+- Asked for design changes, such as the app icon and hiding the player controls with a tap
+- Tried the app on my own iPhone and reported what to change
+
 ## Screenshots
 
-| Library | Audio | Video | Edit info |
-|---|---|---|---|
-| <img src="docs/screenshots/library.png" width="200" alt="Library with a folder, three tracks and a mini player"> | <img src="docs/screenshots/player.png" width="200" alt="Player showing cover art and playback controls"> | <img src="docs/screenshots/video.png" width="200" alt="Player showing a video in its own shape"> | <img src="docs/screenshots/edit.png" width="200" alt="Screen for editing cover, title and artist"> |
+| Library | Select | Audio | Video | Edit info |
+|---|---|---|---|---|
+| <img src="docs/screenshots/library.png" width="180" alt="Library with a pinned folder, a pinned track and a mini player"> | <img src="docs/screenshots/select.png" width="180" alt="Two tracks ticked, with buttons to pin, move or delete them"> | <img src="docs/screenshots/player.png" width="180" alt="Player showing cover art and playback controls"> | <img src="docs/screenshots/video.png" width="180" alt="Player showing a video in its own shape"> | <img src="docs/screenshots/edit.png" width="180" alt="Screen for editing cover, title and artist"> |
 
-Taken in the iOS Simulator with invented songs and artwork, before pinning and the **Select** button were added. The volume slider only appears on a real iPhone.
+Taken in the iOS Simulator with invented songs and artwork. The volume slider only appears on a real iPhone.
 
 ## Features
 
