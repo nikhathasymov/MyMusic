@@ -119,3 +119,7 @@ Versions of iOS earlier than 27 have not been systematically tested.
 - Audio tracks cannot be exported back out of the app; only videos can be saved, to Photos
 - Shuffle, repeat, speed and playback position are not remembered after the app is closed
 - Opening the app may pause audio from other apps
+
+## Licence
+
+Released under the [MIT License](LICENSE).
