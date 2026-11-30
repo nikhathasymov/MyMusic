@@ -8,13 +8,6 @@ Built with Swift, SwiftUI, SwiftData, AVFoundation and MediaPlayer. It uses no t
 
 > This is a learning and portfolio project, **built with AI assistance**. An earlier version was written with help from Google Gemini. It was then turned into a working Xcode project, fixed and extended with Claude Code.
 
-## My part
-
-- Set the goal: an offline player to replace the app I had been using
-- Chose the features, including folders, audio extraction from videos, a sleep timer, pinning, selecting several items and saving videos to Photos
-- Asked for design changes, such as the app icon and hiding the player controls with a tap
-- Tried the app on my own iPhone and reported what to change
-
 ## Screenshots
 
 | Library | Select | Audio | Video | Edit info |
@@ -100,7 +93,7 @@ Design decisions:
 
 **Checked in the iOS Simulator (iOS 27):** importing, search and sorting, editing titles and covers, deleting, playback controls, shuffle and repeat, video, sideways layout, speed, sleep timer, queue, hiding the controls, closing (button and swipe) and reopening the player, folders, audio extraction, saving a video to Photos (allowed and refused), selecting several items, pinning, keeping changes after the app is force-stopped, and upgrading a library saved before folders existed.
 
-**Tried on a real iPhone (15 Pro Max):** the author used most of the app, reports that it runs smoothly, and found no problems with the points below. This was an informal check, not a step-by-step test.
+**Tried on a real iPhone (15 Pro Max): I used most of the app, and it ran smoothly. I found no problems with the points below. This was an informal check, not a step-by-step test.
 - Playback with the screen locked, including video
 - Lock screen, Control Center and headphone buttons
 - Behaviour during calls and when headphones are disconnected
